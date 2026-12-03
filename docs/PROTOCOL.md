@@ -30,7 +30,7 @@ secret: it ships inside the game.
 | `user_id` | no | The game's own player id, echoed to the server-side callback. ≤ 128 chars. |
 | `custom_data` | no | Opaque string echoed to the server-side callback. ≤ 1024 chars. |
 | `networks` | no | Comma list of client-side SDK networks this app can run (`admob,applovin`). Adserver only. |
-| `exchange` | no | `false` = paid ads only, no ad exchange (§6a). Network only; default `true`. |
+| `exchange` | no | `false` = paid ads only, no ad exchange (§6a). Network only; default `true` here (a game has no waterfall). |
 
 Responses:
 
@@ -65,8 +65,9 @@ Responses:
 ```
 
 `exchange` is `true` for an ad exchange or self-promotion view (§6a): the SDK shows it and the player
-is rewarded exactly as usual; it only means the view earns credits instead of money. Older servers
-omit it (read as `false`).
+is rewarded exactly as usual; it only means the view earns no money. It may earn exchange credits
+instead, but not always: a self-promotion view moves none, and neither does a view whose advertiser
+ran out of credits after the fill. Older servers omit it (read as `false`).
 
 The `{token}` in the three URLs is a 256-bit random value (43 base64url characters) bound
 server-side to the impression, the unit, the ad and the device id; the client IP is recorded for
@@ -147,8 +148,11 @@ Members trade rewarded views with exchange **credits** instead of money. Credits
 - An exchange campaign only qualifies for other members' apps while its owner can pay for a view.
 - Each app chooses its `exchange_mode`: `backfill` (default: exchange ads only when no paid ad fills),
   `always` (exchange and paid ads in one weighted draw) or `off` (paid only).
-- A request may send `exchange=false` (§1 query, §8 body) to get paid ads only for that request,
-  e.g. when an adserver has other paid sources further down its waterfall.
+- Who gets exchange ads: a game asking the network directly (§1) does unless it sends `exchange=false`.
+  An adserver (§8) only does when it sends `"exchange": true`; without the flag it gets paid ads only,
+  so an adserver that predates the exchange never has an exchange fill stop its waterfall before a
+  paid source further down. The GreenRobot adserver sends the flag per Liberty source
+  ("Allow exchange ads").
 - Settlement happens at completion like money: if the advertiser ran out of credits after the fill,
   the player is still rewarded and nothing moves.
 - New members get one-time starter credits (default 100) when their first app is approved; network
@@ -175,6 +179,8 @@ Authorization: Bearer {publisher API key}
 { "device_id", "platform", "os_version", "app_version", "sdk_version", "user_id",
   "custom_data", "client_ip", "user_agent", "exchange"? }
 ```
+
+`exchange` (§6a) defaults to `false` on this route: send `true` to accept exchange ads.
 
 Same responses as §1. The network trusts `client_ip`/`user_agent` only on this authenticated
 route (for geo targeting and fraud checks), checks that the unit belongs to the key's publisher,
