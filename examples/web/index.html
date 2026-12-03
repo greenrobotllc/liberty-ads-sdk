@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibertyAds web demo</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; background: #0b1d2e; color: #fff; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+  .card { background: #12314d; padding: 32px; border-radius: 16px; text-align: center; max-width: 420px; }
+  button { font: inherit; padding: 12px 20px; border: 0; border-radius: 10px; background: #ffd60a; color: #000; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  #coins { font-size: 40px; font-weight: 800; }
+  #log { font-size: 13px; opacity: .8; min-height: 2em; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div>Gold</div>
+  <div id="coins">0</div>
+  <p><button id="watch" disabled>Loading ad…</button></p>
+  <p id="log"></p>
+</div>
+<script type="module">
+  // Point at your adserver (zone key rz_…) or straight at a Liberty network (unit key ru_…):
+  //   index.html?server=https://ads.example.com&unit=rz_xxxx
+  import { RewardedAd } from '../../js/liberty-rewarded.js';
+  const q = new URLSearchParams(location.search);
+  const ad = new RewardedAd({ serverURL: q.get('server') || 'http://127.0.0.1:8002', unitID: q.get('unit') || 'rz_demo', userID: 'demo-player' });
+  const button = document.getElementById('watch');
+  const log = (t) => { document.getElementById('log').textContent = t; };
+  let coins = 0;
+
+  async function prepare() {
+    button.disabled = true;
+    button.textContent = 'Loading ad…';
+    try {
+      await ad.load();
+      button.disabled = false;
+      button.textContent = `Watch an ad for ${ad.ad.reward.amount} ${ad.ad.reward.type}`;
+    } catch (e) {
+      button.textContent = 'No ad right now';
+      log(e.code || e.message);
+    }
+  }
+
+  button.onclick = async () => {
+    const result = await ad.show();
+    if (result.rewarded) {
+      coins += result.reward.amount;
+      document.getElementById('coins').textContent = coins;
+      log(`Rewarded (${result.reward.transactionID})`);
+    } else {
+      log(`No reward: ${result.reason}`);
+    }
+    prepare();
+  };
+  prepare();
+</script>
+</body>
+</html>

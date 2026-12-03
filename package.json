@@ -1,0 +1,11 @@
+{
+  "name": "@greenrobot/liberty-ads",
+  "version": "1.0.0",
+  "description": "Rewarded ads for web, Capacitor and WebView2 games, served by the GreenRobot adserver or the Liberty Ad Network.",
+  "type": "module",
+  "main": "js/liberty-rewarded.js",
+  "exports": { ".": "./js/liberty-rewarded.js" },
+  "files": ["js/liberty-rewarded.js", "docs/PROTOCOL.md"],
+  "scripts": { "test": "node --test js/" },
+  "license": "MIT"
+}
