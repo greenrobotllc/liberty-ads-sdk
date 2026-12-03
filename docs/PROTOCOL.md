@@ -200,7 +200,8 @@ With the token (`Authorization: Bearer lat_…`):
 - `POST /api/v1/publisher/sites` `{"name", "url", "platform"}` → `201 {"site": …}` (`approval_status` is `pending`
   until the network's admin approves it, unless the network auto-approves)
 - `POST /api/v1/publisher/sites/{id}/units` `{"name", "format": "rewarded", "reward_type", "reward_amount",
-  "rewards_per_device_per_day", "callback_url"?}` → `201 {"unit": {"key": "ru_…", …}}`
+  "rewards_per_device_per_day", "callback_url"?}` → `201 {"unit": {"key": "ru_…", "callback_secret": "…", …}}`
+  (`callback_secret` verifies §3 receipts and §7 callbacks; it is only returned here, once)
 
 Validation errors are `422 {"message", "errors": {field: [messages]}}`.
 
