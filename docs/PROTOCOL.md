@@ -30,6 +30,7 @@ secret: it ships inside the game.
 | `user_id` | no | The game's own player id, echoed to the server-side callback. ≤ 128 chars. |
 | `custom_data` | no | Opaque string echoed to the server-side callback. ≤ 1024 chars. |
 | `networks` | no | Comma list of client-side SDK networks this app can run (`admob,applovin`). Adserver only. |
+| `exchange` | no | `false` = paid ads only, no ad exchange (§6a). Network only; default `true`. |
 
 Responses:
 
@@ -57,10 +58,15 @@ Responses:
     "start_url": "https://net…/api/v1/rewarded/i/{token}/start",
     "complete_url": "https://net…/api/v1/rewarded/i/{token}/complete",
     "reward": { "type": "coins", "amount": 50 },
-    "expires_at": "2026-12-03T18:00:00Z"
+    "expires_at": "2026-12-03T18:00:00Z",
+    "exchange": false                        // network only; see §6a
   }
 }
 ```
+
+`exchange` is `true` for an ad exchange or self-promotion view (§6a): the SDK shows it and the player
+is rewarded exactly as usual; it only means the view earns credits instead of money. Older servers
+omit it (read as `false`).
 
 The `{token}` in the three URLs is a 256-bit random value (43 base64url characters) bound
 server-side to the impression, the unit, the ad and the device id; the client IP is recorded for
@@ -129,6 +135,25 @@ SDK fails to fill, the app may `GET fallback_url` (same as §1, excluding the en
   advertiser's balance cannot cover it the completion still rewards the player (the viewer did
   watch), the campaign is paused, and the shortfall is logged.
 
+## 6a. Ad exchange (network, rewarded)
+
+Members trade rewarded views with exchange **credits** instead of money. Credits are integer micros
+(1 credit = 1,000,000), have no cash value and cannot be withdrawn.
+
+- An *exchange campaign* (`funding: credits`) has no bid or budget. A completed view of it on
+  **another member's** app costs the advertiser `credits_per_view` (default 1) and earns the app's
+  owner `earn_rate` of that (default 0.8); the rest leaves circulation. On the advertiser's **own**
+  apps it is free: a studio's games cross-promote each other with no credits at all.
+- An exchange campaign only qualifies for other members' apps while its owner can pay for a view.
+- Each app chooses its `exchange_mode`: `backfill` (default: exchange ads only when no paid ad fills),
+  `always` (exchange and paid ads in one weighted draw) or `off` (paid only).
+- A request may send `exchange=false` (§1 query, §8 body) to get paid ads only for that request,
+  e.g. when an adserver has other paid sources further down its waterfall.
+- Settlement happens at completion like money: if the advertiser ran out of credits after the fill,
+  the player is still rewarded and nothing moves.
+- New members get one-time starter credits (default 100) when their first app is approved; network
+  admins can grant or revoke credits.
+
 ## 7. Server-side verification (optional, per unit)
 
 If the publisher sets a callback URL on the unit, the issuing server calls it after a successful
@@ -148,7 +173,7 @@ order above), keyed with the unit's secret. A callback answering 2xx is done.
 POST {ADNETWORK_URL}/api/v1/mediation/rewarded/{network_unit}/ad
 Authorization: Bearer {publisher API key}
 { "device_id", "platform", "os_version", "app_version", "sdk_version", "user_id",
-  "custom_data", "client_ip", "user_agent" }
+  "custom_data", "client_ip", "user_agent", "exchange"? }
 ```
 
 Same responses as §1. The network trusts `client_ip`/`user_agent` only on this authenticated
@@ -174,10 +199,12 @@ The adserver also uses the same key for:
   ```json
   { "date": "2026-12-03",
     "units": [ { "key": "ru_…", "requests": 120, "fills": 100, "starts": 95, "completions": 80,
-                 "clicks": 4, "revenue_micros": 1200000 } ] }
+                 "clicks": 4, "revenue_micros": 1200000, "exchange_fills": 20,
+                 "credits_earned_micros": 8000000 } ] }
   ```
 
-  `revenue_micros` is the publisher's share.
+  `revenue_micros` is the publisher's share. `exchange_fills` (included in `fills`) earned no money,
+  so leave them out of eCPM; `credits_earned_micros` is what the unit earned in exchange credits (§6a).
 
 ## 9. Connect and app setup (adserver → network)
 
@@ -195,9 +222,10 @@ An adserver gets its publisher token without copied keys, OAuth 2 authorization-
 
 With the token (`Authorization: Bearer lat_…`):
 
-- `GET /api/v1/publisher/me` → `{"publisher", "network", "platforms": {"macos": "macOS", …}}`
+- `GET /api/v1/publisher/me` → `{"publisher", "network", "platforms": {"macos": "macOS", …},
+  "exchange": {"credit_micros", "modes": ["backfill", "always", "off"]}}`
 - `GET /api/v1/publisher/sites` → `{"sites": [{"id", "name", "url", "platform", "approval_status", "units": [unit…]}]}`
-- `POST /api/v1/publisher/sites` `{"name", "url", "platform"}` → `201 {"site": …}` (`approval_status` is `pending`
+- `POST /api/v1/publisher/sites` `{"name", "url", "platform", "exchange_mode"?}` → `201 {"site": …}` (`approval_status` is `pending`
   until the network's admin approves it, unless the network auto-approves)
 - `POST /api/v1/publisher/sites/{id}/units` `{"name", "format": "rewarded", "reward_type", "reward_amount",
   "rewards_per_device_per_day", "callback_url"?}` → `201 {"unit": {"key": "ru_…", "callback_secret": "…", …}}`
