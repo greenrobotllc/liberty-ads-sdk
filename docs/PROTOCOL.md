@@ -178,3 +178,29 @@ The adserver also uses the same key for:
   ```
 
   `revenue_micros` is the publisher's share.
+
+## 9. Connect and app setup (adserver → network)
+
+An adserver gets its publisher token without copied keys, OAuth 2 authorization-code style with PKCE:
+
+1. The adserver keeps a random `state` and `code_verifier` (43–128 chars) and sends the admin's browser to
+   `GET {network}/connect/authorize?client_name=…&redirect_uri=…&state=…&code_challenge=BASE64URL(SHA256(verifier))&code_challenge_method=S256`.
+   `redirect_uri` must be https (plain http only for localhost / `*.test`).
+2. The publisher signs in or signs up on the network and approves (or cancels). The network redirects to
+   `redirect_uri?code=…&state=…` (or `?error=access_denied&state=…`). Codes are single use and expire after 10 minutes.
+3. The adserver checks `state` and calls `POST {network}/api/v1/connect/token` with
+   `{"code", "redirect_uri", "code_verifier"}` → `{"access_token": "lat_…", "token_type": "Bearer", "publisher": {"name", "email"}, "network": {"name", "url"}}`.
+4. `DELETE {network}/api/v1/connect/token` with that token revokes it (adserver *Disconnect*). The publisher can also
+   revoke it on the network's Account page.
+
+With the token (`Authorization: Bearer lat_…`):
+
+- `GET /api/v1/publisher/me` → `{"publisher", "network", "platforms": {"macos": "macOS", …}}`
+- `GET /api/v1/publisher/sites` → `{"sites": [{"id", "name", "url", "platform", "approval_status", "units": [unit…]}]}`
+- `POST /api/v1/publisher/sites` `{"name", "url", "platform"}` → `201 {"site": …}` (`approval_status` is `pending`
+  until the network's admin approves it, unless the network auto-approves)
+- `POST /api/v1/publisher/sites/{id}/units` `{"name", "format": "rewarded", "reward_type", "reward_amount",
+  "rewards_per_device_per_day", "callback_url"?}` → `201 {"unit": {"key": "ru_…", …}}`
+
+Validation errors are `422 {"message", "errors": {field: [messages]}}`.
+
