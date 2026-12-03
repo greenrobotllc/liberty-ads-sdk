@@ -6,6 +6,6 @@
   "main": "js/liberty-rewarded.js",
   "exports": { ".": "./js/liberty-rewarded.js" },
   "files": ["js/liberty-rewarded.js", "docs/PROTOCOL.md"],
-  "scripts": { "test": "node --test js/" },
+  "scripts": { "test": "node --test js/liberty-rewarded.test.mjs" },
   "license": "MIT"
 }
