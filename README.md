@@ -14,6 +14,24 @@ no third-party SDKs.
 
 The wire protocol both use is [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
+| The JavaScript overlay | SwiftUI (macOS) |
+| --- | --- |
+| ![Web overlay](docs/images/web-overlay.png) | ![SwiftUI](docs/images/swiftui-image-ad.png) |
+
+The ad covers the game with an *Ad* badge, a countdown to the reward, mute and close buttons and the advertiser's
+call to action; closing early asks first, and an end card follows the video.
+
+## Try it in two minutes
+
+With [adserver](https://github.com/greenrobotllc/adserver), [adnetwork](https://github.com/greenrobotllc/adnetwork)
+and [ad-stack](https://github.com/greenrobotllc/ad-stack) checked out next to this repository:
+
+```bash
+../ad-stack/scripts/dev.sh                     # both servers, connected, with demo ads; prints a zone key
+python3 -m http.server 8003                    # in this repository, another terminal
+open "http://127.0.0.1:8003/examples/web/index.html?server=http://127.0.0.1:8002&unit=rz_…"
+```
+
 ## Swift
 
 Add the package (Xcode › File › Add Package Dependencies…, or a local path while developing),

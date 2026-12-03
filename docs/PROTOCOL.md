@@ -162,9 +162,11 @@ The adserver also uses the same key for:
 
   ```json
   { "units": [ { "key": "ru_…", "name": "Mac gold", "format": "rewarded", "site": "Pirates",
-                 "platform": "macos", "reward_type": "coins", "reward_amount": 50 },
+                 "platform": "macos", "approved": true, "reward_type": "coins", "reward_amount": 50 },
                { "key": "42", "name": "Footer", "format": "banner", "site": "Blog", "platform": "web" } ] }
   ```
+
+  `approved` is false while the network's admin has not yet approved the site; such units get no ads.
 
 - `GET {ADNETWORK_URL}/api/v1/publisher/report?date=YYYY-MM-DD` (UTC day): per rewarded unit,
   imported hourly to drive eCPM-ordered waterfalls:

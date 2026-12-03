@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test
+      - name: Build for Mac Catalyst and iOS
+        run: |
+          xcodebuild -scheme LibertyAds -destination 'generic/platform=macOS,variant=Mac Catalyst' -quiet build
+          xcodebuild -scheme LibertyAds -destination 'generic/platform=iOS' -quiet build
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
